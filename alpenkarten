@@ -1,0 +1,97 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# Alpenüberquerung Tegernsee – Sterzing\n",
+    "## Karten als PDF (Topografisch + Satellit)\n",
+    "Route in Rot, automatische Skalierung"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "!pip install geopandas contextily shapely matplotlib"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import geopandas as gpd\n",
+    "import matplotlib.pyplot as plt\n",
+    "from shapely.geometry import Point, LineString\n",
+    "import contextily as cx\n",
+    "\n",
+    "waypoints = [\n",
+    "    (\"Tegernsee\",      11.7587, 47.7126),\n",
+    "    (\"Guffert-Hütte\",  11.7860, 47.5289),\n",
+    "    (\"Erfurter Hütte\", 11.7630, 47.4417),\n",
+    "    (\"Lamsenjochhütte\",11.6075, 47.3984),\n",
+    "    (\"Karwendelhaus\",  11.4420, 47.4203),\n",
+    "    (\"Seefeld\",        11.1870, 47.3300),\n",
+    "    (\"Ehrwalder Alm\",  10.9230, 47.3960),\n",
+    "    (\"Nassereith\",     10.8330, 47.3000),\n",
+    "    (\"Sterzing\",       11.4330, 46.8950),\n",
+    "]\n",
+    "\n",
+    "points = gpd.GeoDataFrame(\n",
+    "    {\"name\": [w[0] for w in waypoints]},\n",
+    "    geometry=[Point(w[1], w[2]) for w in waypoints],\n",
+    "    crs=\"EPSG:4326\"\n",
+    ")\n",
+    "\n",
+    "route_line = LineString([Point(w[1], w[2]) for w in waypoints])\n",
+    "route = gpd.GeoDataFrame({\"id\": [1]}, geometry=[route_line], crs=\"EPSG:4326\")\n",
+    "\n",
+    "points_web = points.to_crs(epsg=3857)\n",
+    "route_web = route.to_crs(epsg=3857)\n",
+    "\n",
+    "buffer_dist = 20000\n",
+    "xmin, ymin, xmax, ymax = route_web.total_bounds\n",
+    "xmin -= buffer_dist\n",
+    "xmax += buffer_dist\n",
+    "ymin -= buffer_dist\n",
+    "ymax += buffer_dist\n",
+    "\n",
+    "def plot_map(basemap, filename, title):\n",
+    "    fig, ax = plt.subplots(figsize=(10, 10))\n",
+    "    route_web.plot(ax=ax, color=\"red\", linewidth=2, zorder=3)\n",
+    "    points_web.plot(ax=ax, color=\"red\", markersize=40, zorder=4)\n",
+    "    for x, y, name in zip(points_web.geometry.x, points_web.geometry.y, points_web[\"name\"]):\n",
+    "        ax.text(x, y, f\"  {name}\", fontsize=8, color=\"black\", zorder=5)\n",
+    "    ax.set_xlim(xmin, xmax)\n",
+    "    ax.set_ylim(ymin, ymax)\n",
+    "    cx.add_basemap(ax, source=basemap, crs=points_web.crs.to_string())\n",
+    "    ax.set_axis_off()\n",
+    "    ax.set_title(title, fontsize=12)\n",
+    "    plt.tight_layout()\n",
+    "    plt.savefig(filename, dpi=300)\n",
+    "    plt.close(fig)\n",
+    "\n",
+    "plot_map(cx.providers.OpenTopoMap, \"alpen_topo.pdf\", \"Topografische Karte\")\n",
+    "plot_map(cx.providers.Esri.WorldImagery, \"alpen_satellite.pdf\", \"Satellitenkarte\")\n",
+    "\n",
+    "print(\"Fertig! PDFs wurden erzeugt.\")"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
